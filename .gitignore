@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+# data, credentials and outputs are never committed
+*.SAFE/
+*.nc
+*.npz
+*.png
+*.tif
+*.tiff
+s3cache/
+runs*/
+logs*/
+sic/
+.cdse_s3
+.github_token

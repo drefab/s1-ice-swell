@@ -1,0 +1,5 @@
+numpy>=1.20
+scipy>=1.7
+matplotlib>=3.1
+rasterio>=1.2  # optional but recommended (windowed reads, GeoTIFF georeferencing)
+boto3>=1.26  # optional: direct CDSE S3 access (s1_ice_swell.s3)

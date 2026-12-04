@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "s1-ice-swell"
+version = "0.2.0"
+description = "Detection, tracking and attenuation of swell in sea ice on Sentinel-1 IW GRD images"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.20", "scipy>=1.7", "matplotlib>=3.1", "rasterio>=1.2", "netCDF4>=1.5"]
+
+[project.optional-dependencies]
+s3 = ["boto3>=1.26"]
+maps = ["cartopy>=0.21"]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["s1_ice_swell"]
