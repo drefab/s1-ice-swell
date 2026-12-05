@@ -3,4 +3,4 @@ from .analysis import AnalysisConfig, SceneResult, analyze_scene, fit_attenuatio
 from .io import ArrayScene, GeoTiffScene, SafeScene, open_scene
 from .spectral import SpectralConfig
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

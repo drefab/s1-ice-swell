@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "s1-ice-swell"
-version = "0.2.0"
+version = "0.3.0"
 description = "Detection, tracking and attenuation of swell in sea ice on Sentinel-1 IW GRD images"
 readme = "README.md"
 requires-python = ">=3.9"

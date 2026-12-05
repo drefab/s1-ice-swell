@@ -153,6 +153,7 @@ example settings.)
 ```bash
 pip install .            # numpy, scipy, matplotlib, rasterio, netCDF4
 pip install .[s3,maps]   # + boto3 (CDSE S3 access) and cartopy (land, coastlines)
+pip install h5py shapely  # for scripts/validation (ICESat-2 ATL07)
 pytest tests/            # 33 tests on synthetic scenes (~3 min)
 ```
 
@@ -183,7 +184,10 @@ downloaded per date):
 WORK=$HOME/run PY=python scripts/run_batch.sh products.txt   # one SAFE name per line
 ```
 
-Re-plot an existing run: `python -m s1_ice_swell.replot out/ --plots overview swell_amplitude --plot-scale 2`.
+Re-plot an existing run: `python -m s1_ice_swell.replot out/ --plots overview swell_amplitude --plot-scale 2`
+(`--plot-dir DIR` writes the plots elsewhere; `--ice-outline` adds the ice edge and the swell limit,
+see below; `--no-ice-edge` keeps the swell limit only). `scripts/replot_outline.sh` replots the
+overviews of a whole set of runs in parallel.
 
 Self-test on a synthetic scene: `python -m s1_ice_swell --synthetic --wavelet -o test/`.
 
@@ -200,10 +204,56 @@ OVL_RADIUS_KM=100 OVL_HOURS=12 python scripts/ovl_extend.py selection.csv links.
 keeps the IW products sensed within ±12 h and intersecting a 100 km disc around each view
 centre.
 
-## 10. Notes and limitations
+## 10. Ice edge and swell limit on the maps
+
+With `--ice-outline` (replot), the overview and swell maps show two lines computed from the run
+(`plotting.ice_outline_lines`, `plotting.swell_limit_lines`):
+
+* **Ice edge** (white): smoothed outline of the 640 m ice mask (Gaussian blur of 0.7 cells, 4x
+  cubic interpolation, contour at 0.5; no line along land or the image border). Only the
+  pieces along the **main open-water area** of the scene are kept (largest connected
+  open-water region, >= 10 km), plus pieces >= 50 km ending at the image border **with swell
+  along them** (median local swell share >= 20 %); loops around leads and floes inside the pack
+  and the outlines of the AMSR2-driven parts of the mask are dropped.
+* **Swell limit** (dashed cyan): inner limit of the wave-affected ice of the system. Local mean
+  of the swell modulation amplitude (2.5 km, cells without swell = 0) contoured at a quarter of
+  its 90th percentile; patches >= 2 % of the largest; zone closed over 5 km, holes filled,
+  outline smoothed over 2 km; the parts within 3 km of the drawn ice edge or of the image border
+  are removed, so that only the limit inside the ice remains.
+
+## 11. Validation tools (`scripts/validation/`)
+
+* `s1_is2_match.py OUTDIR START END`: Sentinel-1 IW GRDH x ICESat-2 ATL07 collocations within
+  2 h over a region (CDSE OData catalogue, NASA CMR along-track footprints).
+* `is2_subset_eval.py OUTDIR`: ATL07 subsets inside each S1 footprint (NASA Harmony
+  trajectory subsetter; Earthdata login in `~/.netrc`), cloud-free sea-ice segments per pair.
+* `make_kml.py [MAX_DT] [--labels|--is2-only]`: KML of the collocations (ICESat-2 central beam
+  pair inside each S1 scene, S1 footprint, both times in the names; plain structure readable
+  by OceanVirtualLab).
+* `is2_validate.py RUN ATL07.h5 OUT`: along-track windows (4 km) on the six beams: ICESat-2
+  spectral peak and Hs in the SAR swell band vs SAR wavelength, direction and Hs.
+* `is2_profile_plot.py RUN SAFE ATL07.h5 OUT [BEAMS]`: profiles of ICESat-2 heights and of
+  the SAR height obtained from the full-resolution sigma0 (averaged +-750 m along the wave
+  crests, band-passed around the along-track swell wavelength) with the **linear
+  velocity-bunching transfer function**
+  |T_vb| = (R/V) w |k_x| |(k_l/k) sin(theta) + i cos(theta)| (deep water), and height spectra
+  (SAR modulation spectrum / |T_vb(k)|^2), with latitude along the profiles.
+* `is2_valmap.py RUN ATL07.h5 OUT.png`: map of the SAR swell amplitude with the six beams.
+
+On S1A 2026-04-06 15:44:57 (east of Svalbard, ICESat-2 +0.35 h, waves along the beams), the
+SAR Hs from velocity bunching agrees with ICESat-2 on the six beams (0.17-0.23 m vs
+0.19-0.24 m) and the height spectra coincide across the swell band. When the waves travel
+close to the azimuth direction, velocity bunching becomes non-linear and the linear
+inversion underestimates the height.
+
+## 12. Notes and limitations
 
 * The modulation energy is an image quantity: relating its decay to the wave energy decay
-  assumes a uniform modulation transfer function in the ice.
+  assumes a uniform modulation transfer function in the ice. The wave height is not a product
+  variable; the velocity-bunching inversion of the validation tools is linear.
+* Very dark open water (cross-pol below the noise floor) is flagged invalid by the ice mask and
+  treated as ice by the processing (`ice_mask | ~valid`): a few weak false swell cells can
+  appear there.
 * Thin or very smooth ice can be darker than −28 dB in cross-pol and is then missed by the
   SAR classes; scenes with very little ice are the hardest cases for the mixture model and
   should be checked visually (`ice_mask.png`).

@@ -152,6 +152,11 @@ def main(argv=None):
     p.add_argument("--plots", nargs="+", choices=PLOTS, default=["overview", "swell_amplitude"])
     p.add_argument("--plot-scale", type=float, default=1.0,
                    help="resolution factor of overview and swell plots (2 = twice as wide)")
+    p.add_argument("--plot-dir", help="write the plots to this folder (default: the run folder)")
+    p.add_argument("--no-ice-edge", action="store_true",
+                   help="with --ice-outline: draw the swell limit only, not the ice edge")
+    p.add_argument("--ice-outline", action="store_true",
+                   help="draw the ice-mask outline (ice_mask.npz of the run) in white")
     args = p.parse_args(argv)
 
     from . import plotting
@@ -175,13 +180,23 @@ def main(argv=None):
         p.error("%s not found: pass --input with the SAFE/GeoTIFF of the run" % qpath)
 
     result = load_result(args.outdir, ql, name=args.title)
+    pdir = args.plot_dir or args.outdir
+    os.makedirs(pdir, exist_ok=True)
+    ice = None
+    if args.ice_outline:
+        for cand in (args.outdir, os.path.dirname(os.path.normpath(args.outdir))):
+            ice = plotting.load_ice_outline(os.path.join(cand, "ice_mask.npz"),
+                                            os.path.join(args.outdir, "swell_maps.npz"))
+            if ice is not None:
+                break
     done = []
     if "overview" in args.plots:
-        f = os.path.join(args.outdir, "overview.png")
-        plotting.plot_overview(result, f, title=args.title, scale=args.plot_scale)
+        f = os.path.join(pdir, "overview.png")
+        plotting.plot_overview(result, f, title=args.title, scale=args.plot_scale, ice=ice,
+                               ice_edge=not args.no_ice_edge)
         done.append(f)
     if "maps" in args.plots:
-        f = os.path.join(args.outdir, "maps.png")
+        f = os.path.join(pdir, "maps.png")
         plotting.plot_maps(result, f)
         done.append(f)
     swell = [w.split("_", 1)[1] for w in args.plots if w.startswith("swell_")]
@@ -190,8 +205,8 @@ def main(argv=None):
         if not os.path.exists(mpath):
             p.error("swell plots need %s (run with --wavelet)" % mpath)
         maps = load_maps(mpath)
-        done += plotting.plot_swell_maps(maps, result, os.path.join(args.outdir, "swell"),
-                                         which=swell, scale=args.plot_scale)
+        done += plotting.plot_swell_maps(maps, result, os.path.join(pdir, "swell"),
+                                         which=swell, scale=args.plot_scale, ice=ice)
     for f in done:
         print("written", f)
     return 0
