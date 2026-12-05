@@ -264,6 +264,10 @@ def main():
                     axs[3].set_xlabel("along-track wavelength (m); grey: band used for the heights")
                     axs[3].set_ylabel("height spectrum (m2 per cycle/m)")
                     axs[3].invert_xaxis()                                    # larger scales on the left
+                    ticks = [t for t in (80, 100, 150, 200, 300, 400, 600, 800) if 80 <= t <= 800]
+                    axs[3].set_xticks(ticks)
+                    axs[3].set_xticklabels([str(t) for t in ticks])
+                    axs[3].xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
                     axs[3].set_title("ICESat-2 %s UTC, beam %s   |   Sentinel-1 %s"
                                      % (str(t_is)[:19].replace("T", " "), gt, os.path.basename(run)), fontsize=10, loc="left")
                     axs[3].legend(loc="upper left", fontsize=8, frameon=False)
