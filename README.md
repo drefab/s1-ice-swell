@@ -239,10 +239,15 @@ With `--ice-outline` (replot), the overview and swell maps show two lines comput
   |T_vb| = (R/V) w |k_x| |(k_l/k) sin(theta) + i cos(theta)| (deep water), and height spectra
   (SAR modulation spectrum / |T_vb(k)|^2), with latitude along the profiles.
 * `is2_valmap.py RUN ATL07.h5 OUT.png`: map of the SAR swell amplitude with the six beams.
-* `buoy_vb_spectrum.py SAFE LAT LON HEADING OUT.png`: wave-buoy frequency spectrum vs SAR elevation
-  spectrum around the buoy (full-resolution image spectrum, speckle floor removed, divided by
-  |T_vb(k)|^2 within +-30 deg of the swell axes, deep-water dispersion); the buoy spectrum values
-  are set at the top of the script.
+* `buoy_vb_spectrum.py SAFE LAT LON HEADING OUT.png [RADIUS_KM]`: wave-buoy frequency spectrum vs
+  SAR elevation spectrum in 10 km boxes around the buoy (full-resolution image spectrum, speckle
+  floor removed, divided by |T_vb(k)|^2, deep-water dispersion). Because |T_vb|^2 decreases as k^3,
+  the long-scale sea-ice backscatter signal must be removed first: `HP_SHARP=450,650` applies a
+  Fourier high-pass to the image modulation (scales above 650 m removed). `SECTOR=90` integrates
+  over all directions (+-12 deg around range always excluded). The buoy spectrum values are set at
+  the top of the script.
+* `plot_2buoys.py SPECTRA.npz OUT.png`: SAR spectrum (box on the buoy and 10-90 % range of the
+  boxes) against the buoy spectra before and after the image (D2.3 Fig. 7).
 
 On S1A 2026-04-06 15:44:57 (east of Svalbard, ICESat-2 +0.35 h, waves along the beams), the
 SAR Hs from velocity bunching agrees with ICESat-2 on the six beams (0.17-0.23 m vs
