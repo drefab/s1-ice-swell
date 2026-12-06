@@ -1,15 +1,24 @@
 """Buoy frequency spectrum vs SAR elevation spectrum (linear velocity bunching) near the buoy.
 
-usage: python buoy_vb_spectrum.py SAFE_NAME LAT LON HEADING_DEG OUT.png [RADIUS_KM]
+usage: [SECTOR=90] [HP_SHARP=450,650] [HP_M=..] [BG_PCT=..] [TARGET=lat,lon] [TILT_DB=-0.3 TILT_SIGN=1]
+       python buoy_vb_spectrum.py SAFE_NAME LAT LON HEADING_DEG OUT.png [RADIUS_KM]
 
 SAR: boxes of 10 km (four overlapping 5 km windows of the full-resolution sigma0) centred on a 5 km
-grid within RADIUS_KM of the buoy. In each box: modulation sigma0/mean - 1, 2-D Hann periodogram,
-speckle floor (median level at 25-60 m) removed, divided by |T_vb(k)|^2 (range/azimuth components of
-the image wavenumber), kept within +-SECTOR deg of the two swell axes (waves within ANG_CUT deg of the
-range axis left out), converted to a frequency spectrum with deep-water dispersion.
-Box selection, independent of the buoy: the box with the least energy at periods longer than 20 s
-(f < F_LOW, wavelengths > ~620 m, no swell there) relative to the swell band, i.e. the most
-homogeneous ice (least long-scale ice structure attributed to waves).
+grid within RADIUS_KM of the buoy. In each box: modulation sigma0/mean - 1, optionally high-passed
+to remove the long-scale sea-ice signal before the inversion (HP_SHARP=L1,L2: Fourier filter, scales
+above L2 m removed, below L1 m kept, cosine taper; HP_M: Gaussian high-pass of sigma HP_M m),
+2-D Hann periodogram, speckle floor (median level at 25-60 m) removed, optional isotropic background
+per wavenumber ring (BG_PCT percentile over directions), divided by |T_vb(k)|^2 (range/azimuth
+components of the image wavenumber), kept within +-SECTOR deg of the two swell axes (SECTOR=90: all
+directions; waves within ANG_CUT deg of the range axis always left out), converted to a frequency
+spectrum (E(f), ring sums) with deep-water dispersion.
+Plotted: the box on the buoy (or the box nearest TARGET, e.g. the position of the wave field
+propagated with the group velocity) and the 10-90 % range of all boxes; the spectra are saved in
+OUT_spectra.npz (see plot_2buoys.py for the comparison with two buoy spectra).
+TILT_DB (dB/deg, from local_tilt_slope.py) adds the tilt modulation to velocity bunching (complex sum);
+the cross term has the sign of the azimuth component of the propagation (TILT_SIGN=+1: waves travelling
+with the flight direction).
+Report D2.3 Fig. 7: SECTOR=90 HP_SHARP=450,650, RADIUS_KM=25 (with tilt: TILT_DB=-0.30 and -0.56).
 """
 import os
 import sys

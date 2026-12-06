@@ -246,6 +246,9 @@ With `--ice-outline` (replot), the overview and swell maps show two lines comput
   Fourier high-pass to the image modulation (scales above 650 m removed). `SECTOR=90` integrates
   over all directions (+-12 deg around range always excluded). The buoy spectrum values are set at
   the top of the script.
+* `local_tilt_slope.py SAFE LAT LON [HALF_KM]`: large-scale incidence slope of sigma0 (dB/deg) around a
+  point, for the tilt term (`TILT_DB`) of `buoy_vb_spectrum.py`; the tilt/velocity-bunching cross
+  term has the sign of the azimuth component of the propagation (`TILT_SIGN`).
 * `plot_2buoys.py SPECTRA.npz OUT.png`: SAR spectrum (box on the buoy and 10-90 % range of the
   boxes) against the buoy spectra before and after the image (D2.3 Fig. 7).
 
