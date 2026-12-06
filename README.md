@@ -238,25 +238,6 @@ With `--ice-outline` (replot), the overview and swell maps show two lines comput
   velocity-bunching transfer function**
   |T_vb| = (R/V) w |k_x| |(k_l/k) sin(theta) + i cos(theta)| (deep water), and height spectra
   (SAR modulation spectrum / |T_vb(k)|^2), with latitude along the profiles.
-* `is2_valmap.py RUN ATL07.h5 OUT.png`: map of the SAR swell amplitude with the six beams.
-* `buoy_vb_spectrum.py SAFE LAT LON HEADING OUT.png [RADIUS_KM]`: wave-buoy frequency spectrum vs
-  SAR elevation spectrum in 10 km boxes around the buoy (full-resolution image spectrum, speckle
-  floor removed, divided by |T_vb(k)|^2, deep-water dispersion). Because |T_vb|^2 decreases as k^3,
-  the long-scale sea-ice backscatter signal must be removed first: `HP_SHARP=450,650` applies a
-  Fourier high-pass to the image modulation (scales above 650 m removed). `SECTOR=90` integrates
-  over all directions (+-12 deg around range always excluded). The buoy spectrum values are set at
-  the top of the script.
-* `local_tilt_slope.py SAFE LAT LON [HALF_KM]`: large-scale incidence slope of sigma0 (dB/deg) around a
-  point, for the tilt term (`TILT_DB`) of `buoy_vb_spectrum.py`; the tilt/velocity-bunching cross
-  term has the sign of the azimuth component of the propagation (`TILT_SIGN`).
-* `plot_2buoys.py SPECTRA.npz OUT.png`: SAR spectrum (box on the buoy and 10-90 % range of the
-  boxes) against the buoy spectra before and after the image (D2.3 Fig. 7).
-
-On S1A 2026-04-06 15:44:57 (east of Svalbard, ICESat-2 +0.35 h, waves along the beams), the
-SAR Hs from velocity bunching agrees with ICESat-2 on the six beams (0.17-0.23 m vs
-0.19-0.24 m) and the height spectra coincide across the swell band. When the waves travel
-close to the azimuth direction, velocity bunching becomes non-linear and the linear
-inversion underestimates the height.
 
 ## 12. Notes and limitations
 
