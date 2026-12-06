@@ -1,21 +1,15 @@
 """Buoy frequency spectrum vs SAR elevation spectrum (linear velocity bunching) near the buoy.
 
-usage: [SECTOR=90] [HP_SHARP=450,650] [HP_M=..] [BG_PCT=..] [TARGET=lat,lon]
-       python buoy_vb_spectrum.py SAFE_NAME LAT LON HEADING_DEG OUT.png [RADIUS_KM]
+usage: python buoy_vb_spectrum.py SAFE_NAME LAT LON HEADING_DEG OUT.png [RADIUS_KM]
 
 SAR: boxes of 10 km (four overlapping 5 km windows of the full-resolution sigma0) centred on a 5 km
-grid within RADIUS_KM of the buoy. In each box: modulation sigma0/mean - 1, optionally high-passed
-to remove the long-scale sea-ice signal before the inversion (HP_SHARP=L1,L2: Fourier filter, scales
-above L2 m removed, below L1 m kept, cosine taper; HP_M: Gaussian high-pass of sigma HP_M m),
-2-D Hann periodogram, speckle floor (median level at 25-60 m) removed, optional isotropic background
-per wavenumber ring (BG_PCT percentile over directions), divided by |T_vb(k)|^2 (range/azimuth
-components of the image wavenumber), kept within +-SECTOR deg of the two swell axes (SECTOR=90: all
-directions; waves within ANG_CUT deg of the range axis always left out), converted to a frequency
-spectrum (E(f), ring sums) with deep-water dispersion.
-Plotted: the box on the buoy (or the box nearest TARGET, e.g. the position of the wave field
-propagated with the group velocity) and the 10-90 % range of all boxes; the spectra are saved in
-OUT_spectra.npz (see plot_2buoys.py for the comparison with two buoy spectra).
-Report D2.3 Fig. 7: SECTOR=90 HP_SHARP=450,650, RADIUS_KM=25.
+grid within RADIUS_KM of the buoy. In each box: modulation sigma0/mean - 1, 2-D Hann periodogram,
+speckle floor (median level at 25-60 m) removed, divided by |T_vb(k)|^2 (range/azimuth components of
+the image wavenumber), kept within +-SECTOR deg of the two swell axes (waves within ANG_CUT deg of the
+range axis left out), converted to a frequency spectrum with deep-water dispersion.
+Box selection, independent of the buoy: the box with the least energy at periods longer than 20 s
+(f < F_LOW, wavelengths > ~620 m, no swell there) relative to the swell band, i.e. the most
+homogeneous ice (least long-scale ice structure attributed to waves).
 """
 import os
 import sys
@@ -38,6 +32,8 @@ SECTOR = float(os.environ.get("SECTOR", 30.0))
 STEP_KM = 5.0
 HP_M = float(os.environ.get("HP_M", 0))       # Gaussian high-pass of the modulation image (sigma, m); 0 = off
 HP_SHARP = os.environ.get("HP_SHARP")            # "L1,L2": Fourier high-pass of the image, 0 above L2 m, 1 below L1 m
+TILT_DB = float(os.environ.get("TILT_DB", 0))       # ice backscatter incidence slope (dB/deg); 0 = velocity bunching only
+TILT_SIGN = float(os.environ.get("TILT_SIGN", 1))   # sign of the tilt term relative to velocity bunching (convention check)
 BG_PCT = float(os.environ.get("BG_PCT", 0))   # ring-wise isotropic background (percentile over directions); 0 = off
 
 # buoy NERSC-ROVER25-06, 2025-03-31 18:21:35Z: spectrum values (evenly spaced bins; the rise of the
@@ -82,6 +78,17 @@ def box_spectrum(blk, dy, dx, th, R, head):
     Pm = np.clip(P - np.median(P[(lam < 60) & (lam > 25)]), 0, None)
     with np.errstate(invalid="ignore", divide="ignore"):
         T = (R / V_SAT) * np.sqrt(G * k) * np.abs(k_az) * np.abs((k_r / k) * np.sin(th) + 1j * np.cos(th))
+        if TILT_DB:
+            # tilt + velocity bunching (x = ground range away from the radar, y = azimuth along flight):
+            #   T_tilt = -i k_x s,  s = d ln(sigma0)/d(incidence)  (local incidence = theta - d eta/dx)
+            #   T_vb   = i (R/V) w k_y [(k_x/k) sin(theta) + i cos(theta)]  (shift +(R/V) v_towards_radar along flight)
+            # cross term 2 Re(T_vb T_tilt*) = -2 (R/V) w s sin(theta) k_x^2 k_y / k : its sign is that of k_y, the
+            # azimuth component of the propagation. TILT_SIGN = +1: waves propagating with the flight direction.
+            kyp = TILT_SIGN * np.abs(k_az)
+            Tvb = 1j * (R / V_SAT) * np.sqrt(G * k) * kyp * ((k_r / k) * np.sin(th) + 1j * np.cos(th))
+            s_tilt = TILT_DB * np.log(10) / 10 * 180 / np.pi
+            Tt = -1j * k_r * s_tilt
+            T = np.abs(Tvb + Tt)
         ang = np.degrees(np.arctan2(np.abs(k_az), np.abs(k_r)))
     ff = np.sqrt(G * k) / (2 * np.pi)
     if BG_PCT > 0:                                 # isotropic ice-texture background, ring by ring
